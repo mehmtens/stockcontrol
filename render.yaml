@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: mehmtens-stockcontrol
+    runtime: python
+    plan: free
+    branch: main
+    autoDeployTrigger: checksPass
+    buildCommand: pip install -r requirements.txt gunicorn
+    startCommand: python init_demo.py && gunicorn --bind 0.0.0.0:$PORT --workers 1 --threads 3 "stockcontrol:create_app()"
+    healthCheckPath: /login
+    envVars:
+      - key: STOCK_HTTPS
+        value: "1"
+      - key: STOCK_SECRET_KEY
+        generateValue: true
+      - key: DEMO_M001
+        generateValue: true
+      - key: DEMO_C001
+        generateValue: true
+      - key: DEMO_K001
+        generateValue: true

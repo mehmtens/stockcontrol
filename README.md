@@ -79,3 +79,13 @@ DEPLOY_KNOWN_HOSTS (verified host entry). Never commit these values.
 A passing main build copies application files, restarts the service and checks
 the live login form. Record the run URL and repeat the three PSI checks on the
 shared server before closing T-05. The upload does not remove obsolete files.
+
+## Disposable Render demo (alternative to the SSH job)
+
+Use render.yaml as a Blueprint from main. Do not set DEPLOY_HOST for this route.
+The service uses generated secrets and the /login health check. In the Render
+dashboard, the values named DEMO_M001, DEMO_C001 and DEMO_K001 are the separate
+passwords for the corresponding pilot IDs. Never share the environment screen.
+Use fictitious data only. SQLite changes disappear on redeploy, sleep or restart.
+Verify the shared URL and the three review scenarios before closing T-05.
+GitHub Actions: https://github.com/mehmtens/stockcontrol/actions
