@@ -1,0 +1,153 @@
+"""Shared fixtures (T-02): every test gets its own temporary database, migrated and seeded
+with one account per role, and a fake clock for the idle-timeout tests."""
+from __future__ import annotations
+
+import secrets
+
+import pytest
+
+from stockcontrol import create_app
+from stockcontrol.db import get_db
+from stockcontrol.services import (CategoryService, ProductService, StorageLocationService,
+                                   SupplierService)
+from stockcontrol.services.auth import SEED_ACCOUNTS, seed_accounts
+
+PASSWORDS = {employee_id: password for employee_id, _f, _l, _r, password in SEED_ACCOUNTS}
+CLERK, MANAGER, CASHIER = "C001", "M001", "K001"
+
+
+class FakeClock:
+    def __init__(self) -> None:
+        self.now = 1_790_000_000.0
+
+    def __call__(self) -> float:
+        return self.now
+
+    def advance(self, minutes: float) -> None:
+        self.now += minutes * 60
+
+
+class Browser:
+    """A test client that sends the session's CSRF token with every form, like a real page."""
+
+    def __init__(self, client) -> None:
+        self.client = client
+
+    def token(self) -> str:
+        with self.client.session_transaction() as session:
+            session.setdefault("csrf_token", secrets.token_urlsafe(16))
+            return session["csrf_token"]
+
+    def get(self, url: str, **kwargs):
+        return self.client.get(url, **kwargs)
+
+    def post(self, url: str, data: dict | None = None, **kwargs):
+        form = {"csrf_token": self.token(), **(data or {})}
+        return self.client.post(url, data=form, **kwargs)
+
+    def login(self, employee_id: str, password: str | None = None):
+        return self.post("/login", {"employee_id": employee_id,
+                                    "password": password or PASSWORDS[employee_id]})
+
+
+@pytest.fixture
+def clock() -> FakeClock:
+    return FakeClock()
+
+
+@pytest.fixture
+def app(tmp_path, clock):
+    app = create_app({"TESTING": True, "SECRET_KEY": "test-secret",
+                      "DATABASE": str(tmp_path / "test.sqlite3"), "CLOCK": clock})
+    with app.app_context():
+        seed_accounts(get_db())
+    return app
+
+
+@pytest.fixture
+def conn(app):
+    with app.app_context():
+        yield get_db()
+
+
+def _browser(app, employee_id: str | None) -> Browser:
+    browser = Browser(app.test_client())
+    if employee_id:
+        assert browser.login(employee_id).status_code == 302
+    return browser
+
+
+@pytest.fixture
+def anonymous(app) -> Browser:
+    return _browser(app, None)
+
+
+@pytest.fixture
+def clerk(app) -> Browser:
+    return _browser(app, CLERK)
+
+
+@pytest.fixture
+def manager(app) -> Browser:
+    return _browser(app, MANAGER)
+
+
+@pytest.fixture
+def cashier(app) -> Browser:
+    return _browser(app, CASHIER)
+
+
+# ---- Test data built directly through the services, acting as the seeded clerk ----
+
+class Data:
+    def __init__(self, conn) -> None:
+        self.conn = conn
+
+    def category(self, name: str = "Dairy", parent_id: int | None = None):
+        return CategoryService(self.conn, CLERK).create(
+            {"name": name, "description": f"{name} products",
+             "parent_id": str(parent_id or "")})
+
+    def supplier(self, name: str = "Ege Süt A.Ş.", tax_number: str = "1234567890"):
+        return SupplierService(self.conn, CLERK).create(
+            {"company_name": name, "contact_person": "Ayşe Demir",
+             "phone_number": "+90 256 555 01 01", "email": "orders@egesut.example",
+             "address": "Efeler, Aydın", "tax_number": tax_number})
+
+    def product(self, category, supplier, **overrides):
+        form = {**product_form(category.category_id, supplier.supplier_id), **overrides}
+        return ProductService(self.conn, CLERK).create(form)
+
+    def location(self, code: str = "CR-1", location_type: str = "cold room"):
+        return StorageLocationService(self.conn, CLERK).create(
+            {"location_code": code, "name": f"Location {code}", "location_type": location_type,
+             "capacity": "500"})
+
+    def batch(self, product_id: int, location_id: int, quantity: float, number: str = "B-1"):
+        with self.conn:
+            self.conn.execute(
+                "INSERT INTO stock_batch (batch_number, product_id, location_id,"
+                " expiration_date, remaining_quantity) VALUES (?, ?, ?, '2026-12-31', ?)",
+                (number, product_id, location_id, quantity))
+
+    def purchase_order(self, supplier_id: int, number: str = "PO-0001"):
+        with self.conn:
+            self.conn.execute(
+                "INSERT INTO purchase_order (order_number, supplier_id, order_date)"
+                " VALUES (?, ?, '2026-11-20')", (number, supplier_id))
+
+    def count(self, table: str) -> int:
+        return self.conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
+
+
+def product_form(category_id: int, supplier_id: int) -> dict:
+    return {"product_code": "DAI-0001", "barcode": "8690000000017", "name": "Whole milk 1 L",
+            "brand": "Ege", "category_id": str(category_id), "unit_of_measure": "piece",
+            "unit_price": "34.90", "vat_rate": "1", "reorder_level": "24",
+            "is_perishable": "1", "supplier_id": str(supplier_id),
+            "supplier_product_code": "EGE-M1L", "supply_price": "27.50", "lead_time_days": "2"}
+
+
+@pytest.fixture
+def data(conn) -> Data:
+    return Data(conn)

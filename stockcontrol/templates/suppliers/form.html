@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "_forms.html" import csrf, field, textarea, form_error %}
+{% block title %}{{ "Edit supplier" if supplier else "New supplier" }}{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>{{ "Edit " ~ supplier.company_name if supplier else "New supplier" }}</h1>
+  {{ form_error(errors) }}
+  <form method="post" novalidate>
+    {{ csrf() }}
+    {{ field("company_name", "Company name", values, errors, required=true, extra="autofocus") }}
+    {{ field("contact_person", "Contact person", values, errors) }}
+    <div class="row">
+      {{ field("phone_number", "Phone number", values, errors, type="tel", required=true) }}
+      {{ field("email", "E-mail", values, errors, type="email") }}
+    </div>
+    {{ textarea("address", "Address", values, errors) }}
+    {{ field("tax_number", "Tax number", values, errors, required=true, hint="10 digits (VKN) or 11 digits (TCKN); unique", extra='inputmode="numeric"') }}
+    <div class="buttons">
+      <button class="primary">Save</button>
+      <a href="{{ url_for('suppliers.detail', supplier_id=supplier.supplier_id) if supplier else url_for('suppliers.index') }}">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Products{% endblock %}
+{% block content %}
+<div class="head">
+  <h1>Products</h1>
+  {% if g.employee.can(Permission.MANAGE_REFERENCE_DATA) %}
+    <a class="button primary" href="{{ url_for('products.create') }}">New product</a>
+  {% endif %}
+</div>
+<form class="search" method="get">
+  <input name="q" value="{{ term }}" placeholder="Scan a barcode or type a code or name" autofocus aria-label="Search products">
+  <button>Search</button>
+</form>
+{% if not products %}
+  <p class="empty">{{ "No product matches “" ~ term ~ "”." if term else "No products yet." }}</p>
+{% else %}
+<table>
+  <thead><tr><th>Code</th><th>Barcode</th><th>Name</th><th>Category</th><th class="num">Price</th><th class="num">VAT</th><th class="num">On hand</th><th class="num">Reorder level</th></tr></thead>
+  <tbody>
+  {% for p in products %}
+    <tr>
+      <td>{{ p.product_code }}</td>
+      <td class="mono">{{ p.barcode }}</td>
+      <td><a href="{{ url_for('products.detail', product_id=p.product_id) }}">{{ p.name }}</a>{% if p.brand %} <span class="muted">{{ p.brand }}</span>{% endif %}{% if p.is_perishable %} <span class="tag">perishable</span>{% endif %}</td>
+      <td>{{ p.category_name }}</td>
+      <td class="num">{{ p.unit_price_kurus | money }}</td>
+      <td class="num">{{ p.vat_rate }}%</td>
+      <td class="num">{{ p.quantity_on_hand | qty }} {{ p.unit_of_measure.value }}</td>
+      <td class="num">{{ p.reorder_level | qty }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,73 @@
+:root {
+  --ink: #1d2530; --muted: #5f6b7a; --line: #dfe3e8; --bg: #f6f7f9; --card: #fff;
+  --accent: #1f5fa8; --accent-ink: #fff; --danger: #b3261e; --ok: #1e6b3a;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--ink); background: var(--bg);
+}
+body { margin: 0; }
+a { color: var(--accent); }
+.topbar { display: flex; align-items: center; gap: 1.5rem; padding: .75rem 1.5rem;
+  background: #16324f; color: #fff; }
+.topbar a { color: #fff; text-decoration: none; }
+.topbar .brand { font-weight: 700; }
+.topbar nav { display: flex; gap: 1rem; flex: 1; }
+.topbar .who { display: flex; gap: .75rem; align-items: center; font-size: .9rem; }
+.topbar .who button { color: #fff; }
+main { max-width: 1080px; margin: 1.5rem auto; padding: 0 1.5rem; }
+h1 { font-size: 1.5rem; margin: 0 0 1rem; }
+h2 { font-size: 1.15rem; margin: 1.75rem 0 .75rem; }
+.head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+.head h1 { margin: 0; }
+.lead { color: var(--muted); margin-top: -.5rem; }
+.muted { color: var(--muted); }
+.mono { font-family: ui-monospace, Menlo, monospace; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 8px;
+  padding: 1.25rem 1.5rem; max-width: 720px; }
+.card.narrow { max-width: 380px; margin: 3rem auto; }
+.card.wide { max-width: 900px; }
+table { width: 100%; border-collapse: collapse; background: var(--card);
+  border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+th, td { text-align: left; padding: .55rem .75rem; border-bottom: 1px solid var(--line);
+  font-size: .95rem; vertical-align: middle; }
+th { background: #eef1f4; font-weight: 600; font-size: .85rem; }
+td.num, th.num { text-align: right; }
+td.actions { white-space: nowrap; text-align: right; }
+td.actions a, td.actions form { margin-left: .75rem; display: inline; }
+.tag { font-size: .75rem; background: #e7f0e9; color: var(--ok); padding: .1rem .4rem;
+  border-radius: 4px; }
+.facts { display: grid; grid-template-columns: 180px 1fr; gap: .35rem 1rem; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; }
+.field { display: flex; flex-direction: column; gap: .25rem; margin-bottom: .9rem; flex: 1; }
+.field label { font-weight: 600; font-size: .9rem; }
+.field input, .field select, .field textarea { font: inherit; padding: .45rem .55rem;
+  border: 1px solid #b9c1cb; border-radius: 6px; background: #fff; }
+.field.has-error input, .field.has-error select { border-color: var(--danger); }
+.field small { color: var(--muted); font-size: .8rem; }
+.field.check label { font-weight: 400; }
+.error { color: var(--danger); margin: 0; font-size: .85rem; }
+.req { color: var(--danger); }
+.row { display: flex; gap: 1rem; }
+fieldset { border: 1px solid var(--line); border-radius: 8px; margin: 0 0 1rem; padding: 1rem; }
+legend { font-weight: 600; padding: 0 .4rem; }
+.buttons { display: flex; gap: 1rem; align-items: center; }
+.buttons form { display: inline; }
+button, .button { font: inherit; padding: .45rem .9rem; border-radius: 6px;
+  border: 1px solid #b9c1cb; background: #fff; cursor: pointer; text-decoration: none;
+  color: var(--ink); }
+.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.danger { color: var(--danger); }
+button.link { border: 0; background: none; padding: 0; color: var(--accent); }
+button.link.danger { color: var(--danger); }
+button[disabled] { opacity: .45; cursor: not-allowed; }
+.flash { padding: .6rem .9rem; border-radius: 6px; background: #e8f1fb; border: 1px solid #c4dbf3; }
+.flash.error { background: #fbeceb; border-color: #f0c5c2; color: var(--danger); }
+.empty { color: var(--muted); padding: 1rem 0; }
+.search { display: flex; gap: .5rem; margin-bottom: 1rem; }
+.search input { flex: 1; font: inherit; padding: .5rem .6rem; border: 1px solid #b9c1cb;
+  border-radius: 6px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1rem; }
+.tile { background: var(--card); border: 1px solid var(--line); border-radius: 8px;
+  padding: 1rem; text-decoration: none; color: var(--ink); display: flex;
+  flex-direction: column; gap: .3rem; }
+.tile span { color: var(--muted); font-size: .9rem; }

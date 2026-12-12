@@ -1,0 +1,13 @@
+[project]
+name = "stockcontrol"
+version = "0.1.0"
+description = "Supermarket Stock Control System – Sprint 1 increment (PSI 1)"
+requires-python = ">=3.11"
+dependencies = ["Flask>=3.0,<4"]
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

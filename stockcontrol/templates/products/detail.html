@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% from "_forms.html" import csrf, field, select %}
+{% block title %}{{ product.name }}{% endblock %}
+{% block content %}
+<div class="head">
+  <h1>{{ product.name }} <span class="muted">{{ product.product_code }}</span></h1>
+  {% if g.employee.can(Permission.MANAGE_REFERENCE_DATA) %}
+    <a class="button" href="{{ url_for('products.edit', product_id=product.product_id) }}">Edit product</a>
+  {% endif %}
+</div>
+<dl class="facts">
+  <dt>Barcode</dt><dd class="mono">{{ product.barcode }}</dd>
+  <dt>Brand</dt><dd>{{ product.brand or "—" }}</dd>
+  <dt>Category</dt><dd>{{ product.category_name }}</dd>
+  <dt>Unit</dt><dd>{{ product.unit_of_measure.value }}</dd>
+  <dt>Selling price</dt><dd>{{ product.unit_price_kurus | money }} · VAT {{ product.vat_rate }}%</dd>
+  <dt>Reorder level</dt><dd>{{ product.reorder_level | qty }}</dd>
+  <dt>Perishable</dt><dd>{{ "Yes" if product.is_perishable else "No" }}</dd>
+  <dt>Quantity on hand</dt><dd><b>{{ product.quantity_on_hand | qty }}</b> <span class="muted">sum of the product's batches</span></dd>
+</dl>
+
+<h2>Suppliers and supply terms</h2>
+<table>
+  <thead><tr><th>Supplier</th><th>Supplier's product code</th><th class="num">Supply price</th><th class="num">Lead time</th><th></th></tr></thead>
+  <tbody>
+  {% for a in agreements %}
+    <tr>
+      <td><a href="{{ url_for('suppliers.detail', supplier_id=a.supplier_id) }}">{{ a.supplier_name }}</a></td>
+      <td>{{ a.supplier_product_code }}</td>
+      <td class="num">{{ a.supply_price_kurus | money }}</td>
+      <td class="num">{{ a.lead_time_days }} days</td>
+      <td class="actions">
+        {% if g.employee.can(Permission.MANAGE_REFERENCE_DATA) %}
+          <a href="{{ url_for('products.edit_agreement', product_id=product.product_id, supplier_id=a.supplier_id) }}">Edit terms</a>
+          <form method="post" action="{{ url_for('products.remove_agreement', product_id=product.product_id, supplier_id=a.supplier_id) }}">
+            {{ csrf() }}
+            <button class="link danger" {% if agreements | length == 1 %}disabled title="The last agreement of a product cannot be removed"{% endif %}>Remove</button>
+          </form>
+        {% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+{% if g.employee.can(Permission.MANAGE_REFERENCE_DATA) %}
+<section class="card">
+  <h2>Add a supplier for this product</h2>
+  {% if not other_suppliers %}
+    <p class="muted">Every recorded supplier already supplies this product.</p>
+  {% else %}
+  <form method="post" action="{{ url_for('products.add_agreement', product_id=product.product_id) }}" novalidate>
+    {{ csrf() }}
+    {% set options = [] %}
+    {% for s in other_suppliers %}{% set _ = options.append((s.supplier_id, s.company_name)) %}{% endfor %}
+    <div class="row">
+      {{ select("supplier_id", "Supplier", options, values, errors, required=true, blank="Choose a supplier") }}
+      {{ field("supplier_product_code", "Supplier's product code", values, errors, required=true) }}
+    </div>
+    <div class="row">
+      {{ field("supply_price", "Supply price (TRY)", values, errors, required=true, extra='inputmode="decimal"') }}
+      {{ field("lead_time_days", "Lead time (days)", values, errors, required=true, extra='inputmode="numeric"') }}
+    </div>
+    <button class="primary">Add agreement</button>
+  </form>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

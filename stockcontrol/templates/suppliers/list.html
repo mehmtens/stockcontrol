@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Suppliers{% endblock %}
+{% block content %}
+<div class="head">
+  <h1>Suppliers</h1>
+  {% if g.employee.can(Permission.MANAGE_REFERENCE_DATA) %}
+    <a class="button primary" href="{{ url_for('suppliers.create') }}">New supplier</a>
+  {% endif %}
+</div>
+{% if not suppliers %}
+  <p class="empty">No suppliers yet.</p>
+{% else %}
+<table>
+  <thead><tr><th>Company</th><th>Contact person</th><th>Phone</th><th>Tax number</th><th class="num">Products</th></tr></thead>
+  <tbody>
+  {% for s in suppliers %}
+    <tr>
+      <td><a href="{{ url_for('suppliers.detail', supplier_id=s.supplier_id) }}">{{ s.company_name }}</a></td>
+      <td>{{ s.contact_person or "" }}</td>
+      <td>{{ s.phone_number }}</td>
+      <td>{{ s.tax_number }}</td>
+      <td class="num">{{ s.agreement_count }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% endblock %}

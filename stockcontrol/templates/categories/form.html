@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% from "_forms.html" import csrf, field, textarea, form_error %}
+{% block title %}{{ "Edit category" if category else "New category" }}{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>{{ "Edit " ~ category.name if category else "New category" }}</h1>
+  {{ form_error(errors) }}
+  <form method="post" novalidate>
+    {{ csrf() }}
+    {{ field("name", "Name", values, errors, required=true, extra="autofocus") }}
+    {{ textarea("description", "Description", values, errors) }}
+    <div class="field{% if errors.get('parent_id') %} has-error{% endif %}">
+      <label for="parent_id">Parent category</label>
+      <select id="parent_id" name="parent_id">
+        <option value="">— None (top level) —</option>
+        {% for parent, depth in parents %}
+          <option value="{{ parent.category_id }}" {% if values.get('parent_id', '') | string == parent.category_id | string %}selected{% endif %}>{{ "  " * depth }}{{ "└ " if depth }}{{ parent.name }}</option>
+        {% endfor %}
+      </select>
+      <small>A category has at most one parent. A parent that would create a loop is rejected.</small>
+      {% if errors.get('parent_id') %}<p class="error">{{ errors['parent_id'] }}</p>{% endif %}
+    </div>
+    <div class="buttons">
+      <button class="primary">Save</button>
+      <a href="{{ url_for('categories.index') }}">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

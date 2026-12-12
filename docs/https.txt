@@ -1,0 +1,2 @@
+PASS | Flask test client | HTTPS scheme | Secure, HttpOnly, SameSite=Lax | clerk login | products 200
+In-process only. No TLS handshake or remote deployment tested.

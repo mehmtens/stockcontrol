@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "_forms.html" import csrf, field, form_error %}
+{% block title %}Supply terms{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>Supply terms</h1>
+  <p class="lead">{{ agreement.supplier_name }} → {{ agreement.product_name }}</p>
+  {{ form_error(errors) }}
+  <form method="post" novalidate>
+    {{ csrf() }}
+    {{ field("supplier_product_code", "Supplier's product code", values, errors, required=true, extra="autofocus") }}
+    <div class="row">
+      {{ field("supply_price", "Supply price (TRY)", values, errors, required=true, extra='inputmode="decimal"') }}
+      {{ field("lead_time_days", "Lead time (days)", values, errors, required=true, extra='inputmode="numeric"') }}
+    </div>
+    <div class="buttons">
+      <button class="primary">Save</button>
+      <a href="{{ url_for('products.detail', product_id=agreement.product_id) }}">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

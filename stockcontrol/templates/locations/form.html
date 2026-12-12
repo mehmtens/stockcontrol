@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% from "_forms.html" import csrf, field, select, form_error %}
+{% block title %}{{ "Edit location" if location else "New location" }}{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>{{ "Edit " ~ location.location_code if location else "New storage location" }}</h1>
+  {{ form_error(errors) }}
+  <form method="post" novalidate>
+    {{ csrf() }}
+    <div class="row">
+      {{ field("location_code", "Location code", values, errors, required=true, hint="Unique, such as SH-A1 or CR-1", extra="autofocus") }}
+      {{ field("name", "Name", values, errors, required=true) }}
+    </div>
+    <div class="row">
+      {% set type_options = [] %}
+      {% for t in types %}{% set _ = type_options.append((t, t)) %}{% endfor %}
+      {{ select("location_type", "Type", type_options, values, errors, required=true, blank="Choose a type") }}
+      {{ field("capacity", "Capacity", values, errors, required=true, hint="Whole number above zero", extra='inputmode="numeric"') }}
+    </div>
+    <div class="buttons">
+      <button class="primary">Save</button>
+      <a href="{{ url_for('locations.index') }}">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

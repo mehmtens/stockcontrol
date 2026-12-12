@@ -1,0 +1,59 @@
+# EN-01 / T-05: run the tests on every push and pull request; deploy only a green main.
+name: CI
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -v --junitxml=pytest.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pytest-results
+          path: pytest.xml
+      - run: python verify_settings.py
+      - run: python verify_https.py
+
+  deploy:
+    # Runs only after the tests pass on main, and only once the test server is configured
+    # (repository variable DEPLOY_HOST and secret DEPLOY_SSH_KEY).
+    needs: test
+    if: github.ref == 'refs/heads/main' && vars.DEPLOY_HOST != '' && vars.DEPLOY_USER != '' && vars.TEST_URL != ''
+    runs-on: ubuntu-latest
+    environment: test-server
+    steps:
+      - uses: actions/checkout@v4
+      - name: Copy the release and restart the service
+        env:
+          URL: ${{ vars.TEST_URL }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          HOST: ${{ vars.DEPLOY_HOST }}
+          USER: ${{ vars.DEPLOY_USER }}
+        run: |
+          set -eu
+          test -n "$KNOWN_HOSTS" && test -n "$SSH_KEY" || exit 1
+          install -d -m 700 ~/.ssh
+          umask 077
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          rsync -az stockcontrol/ "$USER@$HOST:/srv/stockcontrol/stockcontrol/"
+          rsync -az requirements.txt "$USER@$HOST:/srv/stockcontrol/"
+          ssh "$USER@$HOST" "cd /srv/stockcontrol && ./venv/bin/pip install -q -r requirements.txt && sudo -n systemctl restart stockcontrol"
+          curl --proto '=https' --retry 5 --retry-connrefused -fsS "${URL%/}/login" | grep -q 'name="employee_id"'

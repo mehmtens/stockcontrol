@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}{{ supplier.company_name }}{% endblock %}
+{% block content %}
+<div class="head">
+  <h1>{{ supplier.company_name }}</h1>
+  {% if g.employee.can(Permission.MANAGE_REFERENCE_DATA) %}
+  <div class="buttons">
+    <a class="button" href="{{ url_for('suppliers.edit', supplier_id=supplier.supplier_id) }}">Edit</a>
+    <form method="post" action="{{ url_for('suppliers.delete', supplier_id=supplier.supplier_id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="button danger" {% if not supplier.can_be_deleted() %}disabled title="Has purchase orders or supply agreements"{% endif %}>Delete</button>
+    </form>
+  </div>
+  {% endif %}
+</div>
+<dl class="facts">
+  <dt>Contact person</dt><dd>{{ supplier.contact_person or "—" }}</dd>
+  <dt>Phone number</dt><dd>{{ supplier.phone_number }}</dd>
+  <dt>E-mail</dt><dd>{{ supplier.email or "—" }}</dd>
+  <dt>Address</dt><dd>{{ supplier.address or "—" }}</dd>
+  <dt>Tax number</dt><dd>{{ supplier.tax_number }}</dd>
+</dl>
+<h2>Products this supplier delivers</h2>
+{% if not agreements %}
+  <p class="empty">No supply agreements yet. Add them from a product's page.</p>
+{% else %}
+<table>
+  <thead><tr><th>Product</th><th>Supplier's product code</th><th class="num">Supply price</th><th class="num">Lead time</th></tr></thead>
+  <tbody>
+  {% for a in agreements %}
+    <tr>
+      <td><a href="{{ url_for('products.detail', product_id=a.product_id) }}">{{ a.product_name }}</a> <span class="muted">{{ a.product_code }}</span></td>
+      <td>{{ a.supplier_product_code }}</td>
+      <td class="num">{{ a.supply_price_kurus | money }}</td>
+      <td class="num">{{ a.lead_time_days }} days</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% endblock %}

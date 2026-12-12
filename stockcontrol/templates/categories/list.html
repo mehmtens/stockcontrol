@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Categories{% endblock %}
+{% block content %}
+<div class="head">
+  <h1>Categories</h1>
+  {% if g.employee.can(Permission.MANAGE_REFERENCE_DATA) %}
+    <a class="button primary" href="{{ url_for('categories.create') }}">New category</a>
+  {% endif %}
+</div>
+{% if not tree %}
+  <p class="empty">No categories yet.</p>
+{% else %}
+<table>
+  <thead><tr><th>Name</th><th>Description</th><th class="num">Products</th><th></th></tr></thead>
+  <tbody>
+  {% for category, depth in tree %}
+    <tr>
+      <td style="padding-left: {{ 0.75 + depth * 1.5 }}rem">{% if depth %}<span class="muted">└ </span>{% endif %}{{ category.name }}</td>
+      <td class="muted">{{ category.description or "" }}</td>
+      <td class="num">{{ category.product_count }}</td>
+      <td class="actions">
+        {% if g.employee.can(Permission.MANAGE_REFERENCE_DATA) %}
+          <a href="{{ url_for('categories.create', parent_id=category.category_id) }}">Add subcategory</a>
+          <a href="{{ url_for('categories.edit', category_id=category.category_id) }}">Edit</a>
+          <form method="post" action="{{ url_for('categories.delete', category_id=category.category_id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="link danger" {% if not category.can_be_deleted() %}disabled title="Holds products or subcategories"{% endif %}>Delete</button>
+          </form>
+        {% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% endblock %}

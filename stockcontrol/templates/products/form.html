@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% from "_forms.html" import csrf, field, select, checkbox, form_error %}
+{% block title %}{{ "Edit product" if product else "New product" }}{% endblock %}
+{% block content %}
+<section class="card wide">
+  <h1>{{ "Edit " ~ product.name if product else "New product" }}</h1>
+  {{ form_error(errors) }}
+  <form method="post" novalidate>
+    {{ csrf() }}
+    <fieldset>
+      <legend>Product</legend>
+      <div class="row">
+        {{ field("barcode", "Barcode", values, errors, required=true, hint="Scan or type 8 to 14 digits; unique", extra='inputmode="numeric" autocomplete="off" data-scanner autofocus') }}
+        {{ field("product_code", "Product code", values, errors, required=true, hint="Unique, such as DAI-0001") }}
+      </div>
+      <div class="row">
+        {{ field("name", "Name", values, errors, required=true) }}
+        {{ field("brand", "Brand", values, errors) }}
+      </div>
+      <div class="row">
+        {% set category_options = [] %}
+        {% for c, depth in categories %}{% set _ = category_options.append((c.category_id, ("— " * depth) ~ c.name)) %}{% endfor %}
+        {{ select("category_id", "Category", category_options, values, errors, required=true, blank="Choose a category") }}
+        {% set unit_options = [] %}
+        {% for u in units %}{% set _ = unit_options.append((u, u)) %}{% endfor %}
+        {{ select("unit_of_measure", "Unit", unit_options, values, errors, required=true) }}
+      </div>
+      <div class="row">
+        {{ field("unit_price", "Selling price (TRY)", values, errors, required=true, extra='inputmode="decimal"') }}
+        {% set vat_options = [] %}
+        {% for r in vat_rates %}{% set _ = vat_options.append((r, r ~ "%")) %}{% endfor %}
+        {{ select("vat_rate", "VAT rate", vat_options, values, errors, required=true) }}
+        {{ field("reorder_level", "Reorder level", values, errors, required=true, extra='inputmode="decimal"') }}
+      </div>
+      {{ checkbox("is_perishable", "Perishable: every batch needs an expiration date", values) }}
+      {% if product %}
+        <p class="muted">Quantity on hand: <b>{{ product.quantity_on_hand | qty }} {{ product.unit_of_measure.value }}</b> — the sum of the product's batches; it cannot be typed. A new price applies to future sales only.</p>
+      {% endif %}
+    </fieldset>
+    {% if not product %}
+    <fieldset>
+      <legend>First supplier</legend>
+      <p class="muted">Every product has one or more suppliers, so the product is saved together with its first supply agreement.</p>
+      {% set supplier_options = [] %}
+      {% for s in suppliers %}{% set _ = supplier_options.append((s.supplier_id, s.company_name)) %}{% endfor %}
+      <div class="row">
+        {{ select("supplier_id", "Supplier", supplier_options, values, errors, required=true, blank="Choose a supplier") }}
+        {{ field("supplier_product_code", "Supplier's product code", values, errors, required=true) }}
+      </div>
+      <div class="row">
+        {{ field("supply_price", "Supply price (TRY)", values, errors, required=true, extra='inputmode="decimal"') }}
+        {{ field("lead_time_days", "Lead time (days)", values, errors, required=true, extra='inputmode="numeric"') }}
+      </div>
+    </fieldset>
+    {% endif %}
+    <div class="buttons">
+      <button class="primary">Save</button>
+      <a href="{{ url_for('products.detail', product_id=product.product_id) if product else url_for('products.index') }}">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endblock %}
