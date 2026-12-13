@@ -69,6 +69,10 @@ class FormReader:
         if amount.as_tuple().exponent < -2:
             self.errors[name] = f"{label} can have at most two decimals."
             return None
+        # SQLite stores prices as signed 64-bit integers in kurus.
+        if amount > Decimal("92233720368547758.07"):
+            self.errors[name] = f"{label} exceeds the supported price range."
+            return None
         return int(amount * 100)
 
     def quantity(self, name: str, label: str, *, minimum: float = 0) -> float | None:
