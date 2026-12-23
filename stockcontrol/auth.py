@@ -16,7 +16,7 @@ from .services import AuthService
 bp = Blueprint("auth", __name__)
 
 
-def _now() -> float:
+def now() -> float:
     return current_app.config.get("CLOCK", time.time)()
 
 
@@ -27,7 +27,7 @@ def load_session() -> None:
     if employee_id is None:
         return
     timeout = current_app.config["IDLE_TIMEOUT"].total_seconds()
-    if _now() - session.get("last_seen", 0) > timeout:
+    if now() - session.get("last_seen", 0) > timeout:
         session.clear()
         g.session_expired = True
         return
@@ -35,7 +35,7 @@ def load_session() -> None:
     if employee is None or not employee.is_active:
         session.clear()
         return
-    session["last_seen"] = _now()
+    session["last_seen"] = now()
     g.employee = employee
 
 
@@ -89,7 +89,7 @@ def login():
         else:
             session.clear()  # a fresh session on every sign-in
             session["employee_id"] = employee.employee_id
-            session["last_seen"] = _now()
+            session["last_seen"] = now()
             next_path = request.args.get("next", "")
             if not next_path.startswith("/") or next_path.startswith("//"):
                 next_path = url_for("main.home")
