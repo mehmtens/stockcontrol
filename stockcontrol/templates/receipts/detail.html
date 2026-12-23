@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}{{ receipt.receipt_number }}{% endblock %}
+{% block content %}
+<h1>Goods receipt {{ receipt.receipt_number }}</h1>
+<dl class="facts">
+  <dt>Purchase order</dt><dd><a href="{{ url_for('orders.detail', order_id=receipt.order_id) }}">{{ receipt.order_number }}</a></dd>
+  <dt>Supplier</dt><dd>{{ receipt.supplier_name }}</dd>
+  <dt>Delivery note</dt><dd>{{ receipt.delivery_note_number }}</dd>
+  <dt>Received date</dt><dd>{{ receipt.received_date }}</dd>
+  <dt>Recorded by</dt><dd>{{ receipt.recorded_by_name }}</dd>
+</dl>
+<h2>Lines and the batches they created</h2>
+<table>
+  <thead><tr><th>Product</th><th class="num">Received</th><th class="num">Unit cost</th><th>Batch</th><th>Location</th><th>Expiration date</th></tr></thead>
+  <tbody>
+  {% for l in receipt.lines %}
+    <tr>
+      <td>{{ l.product_name }}</td>
+      <td class="num">{{ l.quantity_received | qty }} {{ l.unit_of_measure.value }}</td>
+      <td class="num">{{ l.unit_cost_kurus | money }}</td>
+      <td class="mono">{{ l.batch.batch_number }}</td>
+      <td>{{ l.batch.location_code }}</td>
+      <td>{{ l.batch.expiration_date or "—" }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

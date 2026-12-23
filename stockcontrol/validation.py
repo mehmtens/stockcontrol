@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+from datetime import date
 from decimal import Decimal, InvalidOperation
 from typing import Callable, Iterable, Mapping
 
@@ -91,6 +92,38 @@ class FormReader:
             self.errors[name] = f"{label} must be {minimum:g} or more."
             return None
         return float(amount)
+
+    def positive_quantity(self, name: str, label: str, *, whole: bool = False) -> float | None:
+        """A quantity above zero with at most three decimals. Pieces are counted whole."""
+        value = self.quantity(name, label)
+        if value is None:
+            return None
+        if value <= 0:
+            self.errors[name] = f"{label} must be above zero."
+        elif value > 1_000_000:
+            self.errors[name] = f"{label} must be at most 1,000,000."
+        elif whole and value != int(value):
+            self.errors[name] = f"{label} must be a whole number of pieces."
+        elif round(value, 3) != value:
+            self.errors[name] = f"{label} can have at most three decimals."
+        else:
+            return value
+        return None
+
+    def iso_date(self, name: str, label: str, *, required: bool = True) -> str | None:
+        """A calendar date as the browser's date field sends it: YYYY-MM-DD."""
+        value = self._raw(name)
+        if not value:
+            if required:
+                self.errors[name] = f"{label} is required."
+            return None
+        try:
+            if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value):
+                raise ValueError
+            return date.fromisoformat(value).isoformat()
+        except ValueError:
+            self.errors[name] = f"{label} must be a valid date."
+            return None
 
     def whole_number(self, name: str, label: str, *, minimum: int) -> int | None:
         value = self._raw(name)
