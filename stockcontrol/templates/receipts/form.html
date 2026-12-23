@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% from "_forms.html" import csrf, field, form_error, cell, cell_select %}
+{% block title %}Receive {{ order.order_number }}{% endblock %}
+{% block content %}
+<section class="card wide">
+  <h1>Receive goods for {{ order.order_number }}</h1>
+  <p class="lead">{{ order.supplier_name }} · leave the quantity empty for a line that did not arrive</p>
+  {{ form_error(errors) }}
+  <form method="post" novalidate>
+    {{ csrf() }}
+    {% if over_delivery %}
+    <div class="flash warning" role="alert">
+      <b>More arrived than was outstanding.</b>
+      <ul>
+      {% for line in order.lines if line.order_line_id in over_delivery.excess %}
+        <li>{{ line.product_name }}: {{ line.outstanding_quantity | qty }} outstanding, {{ over_delivery.excess[line.order_line_id] | qty }} over</li>
+      {% endfor %}
+      </ul>
+      Nothing is saved yet. Correct the quantity, or accept the excess below.
+    </div>
+    {% endif %}
+    <div class="row">
+      {{ field("delivery_note_number", "Delivery note number", values, errors, required=true, extra="autofocus") }}
+      {{ field("received_date", "Received date", values, errors, type="date", required=true) }}
+    </div>
+    {% set location_options = [] %}
+    {% for l in locations %}{% set _ = location_options.append((l.location_id, l.location_code)) %}{% endfor %}
+    <table>
+      <thead><tr><th>Product</th><th class="num">Ordered</th><th class="num">Outstanding</th><th>Received now</th><th>Storage location</th><th>Expiration date</th></tr></thead>
+      <tbody>
+      {% for line, product in rows %}
+        <tr>
+          <td>{{ line.product_name }}{% if product.is_perishable %} <span class="tag">perishable</span>{% endif %}</td>
+          <td class="num">{{ line.quantity_ordered | qty }}</td>
+          <td class="num">{{ line.outstanding_quantity | qty }}</td>
+          <td>{{ cell("quantity_" ~ line.order_line_id, "Received quantity of " ~ line.product_name, values, errors, unit=line.unit_of_measure.value, extra='inputmode="decimal"') }}</td>
+          <td>{{ cell_select("location_" ~ line.order_line_id, "Storage location of " ~ line.product_name, location_options, values, errors, blank="Choose") }}</td>
+          <td>{{ cell("expiration_date_" ~ line.order_line_id, "Expiration date of " ~ line.product_name, values, errors, type="date") }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <div class="buttons spaced">
+      <button class="primary">Save receipt</button>
+      {% if over_delivery %}{# after Save, so that pressing Enter never confirms #}
+        <button name="confirmed_excess" value="{{ over_delivery.confirmation }}">Accept the excess and save</button>
+      {% endif %}
+      <a href="{{ url_for('orders.detail', order_id=order.order_id) }}">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

@@ -8,6 +8,9 @@
     {% if order.can_be_edited() and g.employee.can(Permission.PREPARE_ORDERS) %}
       <a class="button" href="{{ url_for('orders.edit', order_id=order.order_id) }}">Edit draft</a>
     {% endif %}
+    {% if order.can_be_received() and g.employee.can(Permission.RECEIVE_GOODS) %}
+      <a class="button primary" href="{{ url_for('receipts.create', order_id=order.order_id) }}">Receive goods</a>
+    {% endif %}
     {% if order.can_be_sent() and g.employee.can(Permission.PREPARE_ORDERS) %}
       <form method="post" action="{{ url_for('orders.send', order_id=order.order_id) }}">
         {{ csrf() }}<input type="hidden" name="version" value="{{ order.version }}">
@@ -38,12 +41,14 @@
 
 <h2>Lines</h2>
 <table>
-  <thead><tr><th>Product</th><th class="num">Ordered</th><th class="num">Unit cost</th><th class="num">Line total</th></tr></thead>
+  <thead><tr><th>Product</th><th class="num">Ordered</th><th class="num">Received</th><th class="num">Outstanding</th><th class="num">Unit cost</th><th class="num">Line total</th></tr></thead>
   <tbody>
   {% for l in order.lines %}
     <tr>
       <td><a href="{{ url_for('products.detail', product_id=l.product_id) }}">{{ l.product_name }}</a> <span class="muted">{{ l.product_code }}</span></td>
       <td class="num">{{ l.quantity_ordered | qty }} {{ l.unit_of_measure.value }}</td>
+      <td class="num">{{ l.quantity_received | qty }}</td>
+      <td class="num">{{ l.outstanding_quantity | qty }}</td>
       <td class="num">{{ l.unit_cost_kurus | money }}</td>
       <td class="num">{{ l.line_total_kurus | money }}</td>
     </tr>
@@ -51,4 +56,22 @@
   </tbody>
 </table>
 <p class="total">Total cost <b>{{ order.total_cost_kurus | money }}</b></p>
+
+{% if receipts %}
+<h2>Goods receipts</h2>
+<table>
+  <thead><tr><th>Receipt</th><th>Received date</th><th>Delivery note</th><th>Recorded by</th><th>Batches</th></tr></thead>
+  <tbody>
+  {% for r in receipts %}
+    <tr>
+      <td><a href="{{ url_for('receipts.detail', receipt_id=r.receipt_id) }}">{{ r.receipt_number }}</a></td>
+      <td>{{ r.received_date }}</td>
+      <td>{{ r.delivery_note_number }}</td>
+      <td>{{ r.recorded_by_name }}</td>
+      <td>{% for l in r.lines %}<span class="mono">{{ l.batch.batch_number }}</span> <span class="muted">{{ l.quantity_received | qty }} {{ l.unit_of_measure.value }}</span>{% if not loop.last %}<br>{% endif %}{% endfor %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
 {% endblock %}

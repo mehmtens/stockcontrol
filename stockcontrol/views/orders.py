@@ -4,7 +4,7 @@ from flask import Blueprint, flash, redirect, render_template, request, url_for
 
 from ..auth import permission_required
 from ..domain import Permission
-from ..services import (ProductService, PurchaseOrderService, SupplierService,
+from ..services import (GoodsReceiptService, ProductService, PurchaseOrderService, SupplierService,
                         SupplyAgreementService)
 from ..validation import NotFound, RuleViolation, ValidationError
 from . import service
@@ -28,7 +28,8 @@ def detail(order_id):
 
 def _detail(order_id, status=200):
     order = service(PurchaseOrderService).get(order_id)
-    return render_template("orders/detail.html", order=order), status
+    return render_template("orders/detail.html", order=order,
+                           receipts=service(GoodsReceiptService).for_order(order_id)), status
 
 
 def _form(supplier, values, errors, order=None, status=200):
