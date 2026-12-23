@@ -6,6 +6,7 @@ read-only snapshots: they answer questions about themselves, and only services c
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 from enum import Enum
 
@@ -30,18 +31,21 @@ class Permission(str, Enum):
     PREPARE_ORDERS = "prepare_orders"
     APPROVE_ORDERS = "approve_orders"
     RECEIVE_GOODS = "receive_goods"
+    VIEW_STOCK = "view_stock"
 
 
 # Server-side permission table (US-01, T-07). A role gets nothing it is not given here.
 ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
     Role.STORE_MANAGER: frozenset({Permission.VIEW_REFERENCE_DATA,
                                    Permission.VIEW_ORDERS,
-                                   Permission.APPROVE_ORDERS}),
+                                   Permission.APPROVE_ORDERS,
+                                   Permission.VIEW_STOCK}),
     Role.STOCK_CLERK: frozenset({Permission.VIEW_REFERENCE_DATA,
                                  Permission.MANAGE_REFERENCE_DATA,
                                  Permission.VIEW_ORDERS,
                                  Permission.PREPARE_ORDERS,
-                                 Permission.RECEIVE_GOODS}),
+                                 Permission.RECEIVE_GOODS,
+                                 Permission.VIEW_STOCK}),
     Role.CASHIER: frozenset(),
 }
 
@@ -266,6 +270,10 @@ class StockBatch:
     remaining_quantity: float
     location_code: str = ""
 
+    def is_expired(self, today: date) -> bool:
+        """Expired means past the expiration date; the date itself is still a selling day."""
+        return self.expiration_date is not None and self.expiration_date < today.isoformat()
+
 
 @dataclass
 class GoodsReceiptLine:
@@ -291,3 +299,19 @@ class GoodsReceipt:
     supplier_name: str = ""
     recorded_by_name: str = ""
     lines: list[GoodsReceiptLine] = field(default_factory=list)
+
+
+@dataclass
+class ProductStock:
+    """The answer to "what is in stock and where" for one product (US-10)."""
+
+    product: Product
+    batches: list[StockBatch]
+
+    @property
+    def quantity_on_hand(self) -> float:
+        return exact_quantity(sum(b.remaining_quantity for b in self.batches))
+
+    def expired_quantity(self, today: date) -> float:
+        return exact_quantity(sum(b.remaining_quantity for b in self.batches
+                                  if b.is_expired(today)))

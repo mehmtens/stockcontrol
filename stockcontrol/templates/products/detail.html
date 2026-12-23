@@ -16,7 +16,7 @@
   <dt>Selling price</dt><dd>{{ product.unit_price_kurus | money }} · VAT {{ product.vat_rate }}%</dd>
   <dt>Reorder level</dt><dd>{{ product.reorder_level | qty }}</dd>
   <dt>Perishable</dt><dd>{{ "Yes" if product.is_perishable else "No" }}</dd>
-  <dt>Quantity on hand</dt><dd><b>{{ product.quantity_on_hand | qty }}</b> <span class="muted">sum of the product's batches</span></dd>
+  <dt>Quantity on hand</dt><dd><b>{{ product.quantity_on_hand | qty }}</b> <a href="{{ url_for('stock.index', q=product.barcode) }}">See its batches</a></dd>
 </dl>
 
 <h2>Suppliers and supply terms</h2>

@@ -136,3 +136,11 @@ def test_only_the_clerk_prepares_orders(manager, cashier, data):
     assert cashier.get("/orders/").status_code == 403
     assert manager.get("/orders/").status_code == 200
     assert data.count("purchase_order") == 0
+
+
+def test_edit_form_opens_with_the_saved_values(clerk, data):
+    p = data.purchasing()
+    order = data.order(p.supplier_id, {p.milk: "10"}, **{f"unit_cost_{p.milk}": "26.40"})
+    page = clerk.get(f"/orders/{order.order_id}/edit").get_data(as_text=True)
+    assert 'value="10"' in page and 'value="26.40"' in page
+    assert order.expected_delivery_date in page

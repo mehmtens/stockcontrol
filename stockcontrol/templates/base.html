@@ -11,6 +11,7 @@
   <a class="brand" href="{{ url_for('main.home') }}">Supermarket Stock Control</a>
   {% if g.employee %}
   <nav>
+    {% if g.employee.can(Permission.VIEW_STOCK) %}<a href="{{ url_for('stock.index') }}">Stock</a>{% endif %}
     {% if g.employee.can(Permission.VIEW_REFERENCE_DATA) %}
       <a href="{{ url_for('products.index') }}">Products</a>
       <a href="{{ url_for('categories.index') }}">Categories</a>

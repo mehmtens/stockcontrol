@@ -55,7 +55,8 @@ from .agreements import SupplyAgreementService  # noqa: E402
 from .locations import StorageLocationService  # noqa: E402
 from .orders import PurchaseOrderService  # noqa: E402
 from .receipts import GoodsReceiptService, OverDelivery  # noqa: E402
+from .stock import StockService  # noqa: E402
 
 __all__ = ["Service", "AuthService", "CategoryService", "SupplierService", "ProductService",
            "SupplyAgreementService", "StorageLocationService", "PurchaseOrderService",
-           "GoodsReceiptService", "OverDelivery"]
+           "GoodsReceiptService", "OverDelivery", "StockService"]

@@ -1,7 +1,7 @@
 [project]
 name = "stockcontrol"
-version = "0.1.0"
-description = "Supermarket Stock Control System – Sprint 1 increment (PSI 1)"
+version = "0.2.0"
+description = "Supermarket Stock Control System – Sprint 2 increment (PSI 2)"
 requires-python = ">=3.11"
 dependencies = ["Flask>=3.0,<4"]
 
