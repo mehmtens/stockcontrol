@@ -170,6 +170,12 @@ class Data:
         return PurchaseOrderService(self.conn, MANAGER, TODAY).approve(
             order.order_id, {"version": str(order.version)})
 
+    def send(self, order):
+        """Approve the draft and mark it as sent."""
+        order = self.approve(order)
+        return PurchaseOrderService(self.conn, CLERK, TODAY).mark_sent(
+            order.order_id, {"version": str(order.version)})
+
     def count(self, table: str) -> int:
         return self.conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
 

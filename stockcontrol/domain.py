@@ -220,6 +220,8 @@ class PurchaseOrder:
     approved_by: str | None = None
     approved_by_name: str | None = None
     approved_at: str | None = None
+    sent_by_name: str | None = None
+    sent_at: str | None = None
     lines: list[PurchaseOrderLine] = field(default_factory=list)
 
     @property
@@ -235,3 +237,6 @@ class PurchaseOrder:
 
     def can_be_cancelled(self) -> bool:
         return self.status in (OrderStatus.DRAFT, OrderStatus.APPROVED)
+
+    def can_be_sent(self) -> bool:
+        return self.status is OrderStatus.APPROVED
