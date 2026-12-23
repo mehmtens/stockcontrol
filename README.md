@@ -1,9 +1,10 @@
-# Supermarket Stock Control System — Sprint 1 increment (PSI 1)
+# Supermarket Stock Control System — Sprint 2 increment (PSI 2)
 
 CSE305 Software Engineering · Team: Armağan Aydoğan, Abdulkadir Kamil, Mehmet Enes Aldağ
 
-Sprint goal: **staff can sign in and enter purchasing reference data.**
-This increment delivers EN-01, US-01, US-05, US-07, US-06, US-08 and US-09 (20 SP).
+Sprint 2 goal: **staff can dispatch orders, record partial receipts and view the resulting batches.**
+Sprint 1 delivered EN-01, US-01, US-05, US-07, US-06, US-08 and US-09 (20 SP). Sprint 2 adds US-13, US-14,
+US-15, US-20, US-21 and US-10 (20 SP).
 
 ## Run it
 
@@ -23,6 +24,10 @@ flask --app stockcontrol run       # http://127.0.0.1:5000
 | C001 | Stock Clerk | Clerk#2026 |
 | K001 | Cashier | Cashier#2026 |
 
+Upgrading: the database is migrated to V6 at the next start. Sprint 1 had no screen for orders or batches.
+If you typed such rows into your local `instance/stock.sqlite3` by hand, V5 or V6 stops and leaves the file
+unchanged; delete that local file and run `seed` again.
+
 Change these passwords before any shared use. In production set `STOCK_SECRET_KEY`,
 `STOCK_DATABASE` and `STOCK_HTTPS=1`, and serve the app behind HTTPS.
 
@@ -32,37 +37,38 @@ Change these passwords before any shared use. In production set `STOCK_SECRET_KE
 python -m pytest
 ```
 
-Each test gets its own temporary database, migrated and seeded (T-02). The tests are grouped by
-backlog item: `test_en01_*`, `test_us01_*`, `test_us05_*`, `test_us06_*`, `test_us07_*`,
-`test_us08_*`, `test_us09_*`, and `test_psi1_review_demo.py` runs the three PSI 1 review checks
-end to end. GitHub Actions runs them on every push (`.github/workflows/ci.yml`) and deploys a
-green `main` once the test server is configured.
+Each test gets its own temporary database, migrated and seeded (T-02). The tests are grouped by backlog
+item (`test_us13_*`, `test_us20_*`, ...). `test_psi1_review_demo.py` and `test_psi2_review_demo.py` run the
+review checks of each increment end to end. GitHub Actions runs everything on every push.
 
 ## Structure
 
 | Path | Contents | Tasks |
 | --- | --- | --- |
 | `stockcontrol/__init__.py` | Application factory, `seed` command | T-03, T-09 |
-| `stockcontrol/db.py`, `migrations/` | SQLite connection, versioned migrations V1–V4 | T-04 |
-| `stockcontrol/domain.py` | Domain classes refined from the HW01 model | T-17 |
+| `stockcontrol/db.py`, `migrations/` | SQLite connection, versioned migrations V1–V6 | T-04, T-27, T-36, T-39 |
+| `stockcontrol/domain.py` | Domain classes, order life cycle, permission table | T-17, T-27, T-30, T-33 |
 | `stockcontrol/auth.py` | Sign-in, sign-out, 30-minute idle expiry, permission checks, CSRF | T-06, T-07 |
-| `stockcontrol/services/` | One service per story; business rules and transactions | T-11, T-14, T-17, T-21, T-24 |
-| `stockcontrol/views/`, `templates/` | Screens | T-08, T-12, T-15, T-18, T-19, T-22, T-25 |
-| `tests/` | Acceptance tests per story | T-10, T-13, T-16, T-20, T-23, T-26 |
+| `stockcontrol/services/orders.py` | Prepare, approve, cancel and dispatch orders | T-27, T-30, T-33 |
+| `stockcontrol/services/receipts.py` | Receipts, over-delivery, batches, order status | T-36, T-39 |
+| `stockcontrol/services/stock.py` | Stock by product and batch | T-42 |
+| `stockcontrol/services/` (others) | Sprint 1 services | T-11, T-14, T-17, T-21, T-24 |
+| `stockcontrol/views/`, `templates/` | Screens | T-28, T-31, T-34, T-37, T-40, T-43 and Sprint 1 |
+| `tests/` | Acceptance tests per story | T-29, T-32, T-35, T-38, T-41, T-44 and Sprint 1 |
 
-`stock_batch` and `purchase_order` exist in Sprint 1 only so that quantity on hand can be
-derived and the delete rules of US-07 and US-09 can be enforced. Sprint 2 completes them.
-## Sprint 1 verification
+## Verification
+
+See docs/post-sprint.md for the changes merged after Sprint 1 and their branch CI.
 
 Board: https://trello.com/b/ik8fPl3k/cse305-supermarket-stock-control-agile
 
-Run python -m pytest -v for the 79 tests (docs/pytest.txt).
+Run python -m pytest -v for the 161 tests (docs/pytest.txt).
 Run python verify_settings.py for the independent cookie and sign-in check (docs/https.txt).
 Optional: python verify_https.py starts an ephemeral loopback TLS server using OpenSSL
 and a disposable database. It needs permission to connect to localhost. It is separate
 from pytest and does not establish that the shared server is deployed.
 
-## T-05 - shared test environment (pending)
+## T-05 - optional SSH deployment
 
 Use a dedicated Linux test host with a trusted HTTPS reverse proxy, rsync and a
 systemd service named stockcontrol. The service should run the Flask factory

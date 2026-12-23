@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Stock{% endblock %}
+{% block content %}
+<h1>Stock</h1>
+<form class="search" method="get">
+  <input name="q" value="{{ term }}" placeholder="Scan a barcode or type a code or name" autofocus onfocus="this.select()" aria-label="Search stock">
+  <button>Search</button>
+</form>
+{% if not term %}
+  <p class="empty">Find a product to see its quantity on hand and where its batches are.</p>
+{% elif not results %}
+  <p class="empty">No product matches “{{ term }}”.</p>
+{% endif %}
+{% for s in results %}
+<section class="stock">
+  <div class="head">
+    <h2><a href="{{ url_for('products.detail', product_id=s.product.product_id) }}">{{ s.product.name }}</a> <span class="muted">{{ s.product.product_code }} · {{ s.product.barcode }}</span></h2>
+    <p><b>{{ s.quantity_on_hand | qty }}</b> {{ s.product.unit_of_measure.value }} on hand{% if s.expired_quantity(today) %} <span class="tag expired">{{ s.expired_quantity(today) | qty }} expired</span>{% endif %}</p>
+  </div>
+  {% if not s.batches %}
+    <p class="empty">No batch of this product is in stock.</p>
+  {% else %}
+  <table>
+    <thead><tr><th>Batch</th><th>Location</th><th class="num">Remaining</th><th>Expiration date</th></tr></thead>
+    <tbody>
+    {% for b in s.batches %}
+      <tr>
+        <td class="mono">{{ b.batch_number }}</td>
+        <td>{{ b.location_code }}</td>
+        <td class="num">{{ b.remaining_quantity | qty }}</td>
+        <td>{{ b.expiration_date or "—" }}{% if b.is_expired(today) %} <span class="tag expired">expired</span>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</section>
+{% endfor %}
+{% endblock %}
