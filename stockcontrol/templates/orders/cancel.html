@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% from "_forms.html" import csrf %}
+{% block title %}Cancel {{ order.order_number }}{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>Cancel {{ order.order_number }}?</h1>
+  <p>{{ order.status.label }} order to {{ order.supplier_name }}, total cost {{ order.total_cost_kurus | money }}. A cancelled order cannot be opened again.</p>
+  <form method="post" class="buttons">
+    {{ csrf() }}
+    <input type="hidden" name="version" value="{{ order.version }}">
+    <input type="hidden" name="confirmed" value="1">
+    <button class="danger">Yes, cancel the order</button>
+    <a href="{{ url_for('orders.detail', order_id=order.order_id) }}">Keep the order</a>
+  </form>
+</section>
+{% endblock %}
