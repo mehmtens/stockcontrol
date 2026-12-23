@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% from "_forms.html" import csrf %}
+{% block title %}{{ order.order_number }}{% endblock %}
+{% block content %}
+<div class="head">
+  <h1>{{ order.order_number }} <span class="tag status-{{ order.status.value | lower }}">{{ order.status.label }}</span></h1>
+  <div class="buttons">
+    {% if order.can_be_edited() and g.employee.can(Permission.PREPARE_ORDERS) %}
+      <a class="button" href="{{ url_for('orders.edit', order_id=order.order_id) }}">Edit draft</a>
+    {% endif %}
+    {% if order.can_be_sent() and g.employee.can(Permission.PREPARE_ORDERS) %}
+      <form method="post" action="{{ url_for('orders.send', order_id=order.order_id) }}">
+        {{ csrf() }}<input type="hidden" name="version" value="{{ order.version }}">
+        <button class="primary" title="After you passed the order to the supplier by phone or e-mail">Mark as sent</button>
+      </form>
+    {% endif %}
+    {% if g.employee.can(Permission.APPROVE_ORDERS) %}
+      {% if order.can_be_approved() %}
+        <form method="post" action="{{ url_for('orders.approve', order_id=order.order_id) }}">
+          {{ csrf() }}<input type="hidden" name="version" value="{{ order.version }}">
+          <button class="primary">Approve order</button>
+        </form>
+      {% endif %}
+      {% if order.can_be_cancelled() %}
+        <a class="button danger" href="{{ url_for('orders.cancel', order_id=order.order_id) }}">Cancel order</a>
+      {% endif %}
+    {% endif %}
+  </div>
+</div>
+<dl class="facts">
+  <dt>Supplier</dt><dd><a href="{{ url_for('suppliers.detail', supplier_id=order.supplier_id) }}">{{ order.supplier_name }}</a></dd>
+  <dt>Order date</dt><dd>{{ order.order_date }}</dd>
+  <dt>Expected delivery</dt><dd>{{ order.expected_delivery_date }}</dd>
+  <dt>Prepared by</dt><dd>{{ order.prepared_by_name }}</dd>
+  <dt>Approved by</dt><dd>{{ order.approved_by_name or "—" }}</dd>
+  <dt>Sent by</dt><dd>{{ order.sent_by_name or "—" }}{% if order.sent_at %} <span class="muted">{{ order.sent_at | local_time }}</span>{% endif %}</dd>
+</dl>
+
+<h2>Lines</h2>
+<table>
+  <thead><tr><th>Product</th><th class="num">Ordered</th><th class="num">Unit cost</th><th class="num">Line total</th></tr></thead>
+  <tbody>
+  {% for l in order.lines %}
+    <tr>
+      <td><a href="{{ url_for('products.detail', product_id=l.product_id) }}">{{ l.product_name }}</a> <span class="muted">{{ l.product_code }}</span></td>
+      <td class="num">{{ l.quantity_ordered | qty }} {{ l.unit_of_measure.value }}</td>
+      <td class="num">{{ l.unit_cost_kurus | money }}</td>
+      <td class="num">{{ l.line_total_kurus | money }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+<p class="total">Total cost <b>{{ order.total_cost_kurus | money }}</b></p>
+{% endblock %}

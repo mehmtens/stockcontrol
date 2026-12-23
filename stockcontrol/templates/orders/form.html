@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% from "_forms.html" import csrf, field, form_error, cell %}
+{% block title %}{{ "Edit order" if order else "New order" }}{% endblock %}
+{% block content %}
+<section class="card wide">
+  <h1>{{ "Edit " ~ order.order_number if order else "New purchase order" }}</h1>
+  <p class="lead">{{ supplier.company_name }} · order date {{ order_date }}</p>
+  {{ form_error(errors) }}
+  <form method="post" novalidate data-order-form data-order-date="{{ order_date }}">
+    {{ csrf() }}
+    <input type="hidden" name="supplier_id" value="{{ supplier.supplier_id }}">
+    {% if order %}<input type="hidden" name="version" value="{{ values.get('version', order.version) }}">{% endif %}
+    <table>
+      <thead><tr><th>Product</th><th>Supplier's code</th><th class="num">On hand</th><th class="num">Reorder level</th><th class="num">Lead time</th><th>Quantity</th><th>Unit cost (TRY)</th></tr></thead>
+      <tbody>
+      {% for a, p in rows %}
+        <tr data-lead-time="{{ a.lead_time_days }}">
+          <td>{{ p.name }} <span class="muted">{{ p.product_code }}</span></td>
+          <td>{{ a.supplier_product_code }}</td>
+          <td class="num">{{ p.quantity_on_hand | qty }}</td>
+          <td class="num">{{ p.reorder_level | qty }}</td>
+          <td class="num">{{ a.lead_time_days }} days</td>
+          <td>{{ cell("quantity_" ~ p.product_id, "Quantity of " ~ p.name, values, errors, unit=p.unit_of_measure.value, extra='inputmode="decimal" data-quantity') }}</td>
+          <td>{{ cell("unit_cost_" ~ p.product_id, "Unit cost of " ~ p.name, values, errors, default=a.supply_price, extra='inputmode="decimal" data-cost') }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <p class="total">Total cost <b data-total>{{ order.total_cost_kurus | money if order else "calculated from the lines" }}</b></p>
+    {{ field("expected_delivery_date", "Expected delivery date", values, errors, type="date", hint="Empty means the order date plus the longest lead time of the lines") }}
+    <div class="buttons">
+      <button class="primary">Save draft</button>
+      <a href="{{ url_for('orders.detail', order_id=order.order_id) if order else url_for('orders.index') }}">Cancel</a>
+    </div>
+  </form>
+</section>
+<script src="{{ url_for('static', filename='order_form.js') }}"></script>
+{% endblock %}
