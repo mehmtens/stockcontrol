@@ -166,6 +166,10 @@ class Data:
         return PurchaseOrderService(self.conn, CLERK, TODAY).create(supplier_id,
                                                                     {**form, **fields})
 
+    def approve(self, order):
+        return PurchaseOrderService(self.conn, MANAGER, TODAY).approve(
+            order.order_id, {"version": str(order.version)})
+
     def count(self, table: str) -> int:
         return self.conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
 

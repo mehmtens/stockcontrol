@@ -1,4 +1,4 @@
-"""US-13: purchase orders (T-27)."""
+"""US-13 and US-14: purchase orders and their life cycle (T-27, T-30)."""
 from __future__ import annotations
 
 import re
@@ -12,10 +12,12 @@ from .agreements import SupplyAgreementService
 
 _SELECT = """
 SELECT o.*, s.company_name,
-       p.first_name || ' ' || p.last_name AS prepared_by_name
+       p.first_name || ' ' || p.last_name AS prepared_by_name,
+       m.first_name || ' ' || m.last_name AS approved_by_name
 FROM purchase_order o
 JOIN supplier s ON s.supplier_id = o.supplier_id
 JOIN employee p ON p.employee_id = o.prepared_by
+LEFT JOIN employee m ON m.employee_id = o.approved_by
 """
 
 _SELECT_LINES = """
@@ -42,7 +44,10 @@ def _order(row, lines: list[PurchaseOrderLine]) -> PurchaseOrder:
                          expected_delivery_date=row["expected_delivery_date"],
                          status=OrderStatus(row["status"]), version=row["version"],
                          prepared_by=row["prepared_by"], supplier_name=row["company_name"],
-                         prepared_by_name=row["prepared_by_name"], lines=lines)
+                         prepared_by_name=row["prepared_by_name"],
+                         approved_by=row["approved_by"],
+                         approved_by_name=row["approved_by_name"],
+                         approved_at=row["approved_at"], lines=lines)
 
 
 class PurchaseOrderService(Service):
@@ -145,3 +150,37 @@ class PurchaseOrderService(Service):
         if (data.get("version") or "") != str(order.version):
             raise RuleViolation(f"{order.order_number} changed after you opened it. Check the "
                                 "current version and try again.")
+
+    def approve(self, order_id: int, data) -> PurchaseOrder:
+        """Draft -> Approved. Records the manager as the order's only approver (R7)."""
+        with self._transaction():
+            order = self.get(order_id)
+            if not order.can_be_approved():
+                raise RuleViolation(f"{order.order_number} is {order.status.label.lower()}. "
+                                    "Only a draft order can be approved.")
+            self._check_version(order, data)
+            agreements = SupplyAgreementService(self.conn)
+            for line in order.lines:  # an agreement may have been removed since the draft (R6)
+                if not agreements.exists(order.supplier_id, line.product_id):
+                    raise RuleViolation(f"{order.supplier_name} no longer has a supply agreement "
+                                        f"for {line.product_name}. The clerk must change the "
+                                        "draft first.")
+            self.conn.execute(
+                "UPDATE purchase_order SET status = 'APPROVED', approved_by = ?,"
+                " approved_at = CURRENT_TIMESTAMP, version = version + 1 WHERE order_id = ?",
+                (self.actor_id, order_id))
+        return self.get(order_id)
+
+    def cancel(self, order_id: int, data) -> PurchaseOrder:
+        """Draft or Approved -> Cancelled, which is final."""
+        with self._transaction():
+            order = self.get(order_id)
+            if not order.can_be_cancelled():
+                raise RuleViolation(f"{order.order_number} is {order.status.label.lower()}. "
+                                    "Only a draft or approved order can be cancelled.")
+            self._check_version(order, data)
+            self.conn.execute(
+                "UPDATE purchase_order SET status = 'CANCELLED', cancelled_by = ?,"
+                " cancelled_at = CURRENT_TIMESTAMP, version = version + 1 WHERE order_id = ?",
+                (self.actor_id, order_id))
+        return self.get(order_id)
