@@ -1,22 +1,24 @@
-"""Screens of the Sprint 1 increment (T-03, T-08, T-12, T-15, T-18, T-22, T-25)."""
+"""Screens of the increment: one module per area, with the shared error pages and filters."""
 from __future__ import annotations
 
 from flask import Flask, g, render_template
 
+from ..auth import now
 from ..db import get_db
+from ..services import store_date
 from ..validation import NotFound
 
 
 def service(cls):
     """Build a service for the current request, acting as the signed-in employee."""
     actor = g.employee.employee_id if getattr(g, "employee", None) else None
-    return cls(get_db(), actor)
+    return cls(get_db(), actor, store_date(now()))
 
 
 def register_blueprints(app: Flask) -> None:
-    from . import categories, locations, main, products, suppliers
+    from . import categories, locations, main, orders, products, suppliers
 
-    for module in (main, categories, suppliers, products, locations):
+    for module in (main, categories, suppliers, products, locations, orders):
         app.register_blueprint(module.bp)
 
     @app.errorhandler(NotFound)

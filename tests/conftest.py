@@ -3,22 +3,25 @@ with one account per role, and a fake clock for the idle-timeout tests."""
 from __future__ import annotations
 
 import secrets
+from typing import NamedTuple
 
 import pytest
 
 from stockcontrol import create_app
 from stockcontrol.db import get_db
-from stockcontrol.services import (CategoryService, ProductService, StorageLocationService,
-                                   SupplierService)
+from stockcontrol.services import (CategoryService, ProductService, PurchaseOrderService,
+                                   StorageLocationService, SupplierService, store_date)
 from stockcontrol.services.auth import SEED_ACCOUNTS, seed_accounts
 
 PASSWORDS = {employee_id: password for employee_id, _f, _l, _r, password in SEED_ACCOUNTS}
 CLERK, MANAGER, CASHIER = "C001", "M001", "K001"
+START = 1_790_000_000.0
+TODAY = store_date(START)  # the calendar day of the fake clock: 2026-09-21
 
 
 class FakeClock:
     def __init__(self) -> None:
-        self.now = 1_790_000_000.0
+        self.now = START
 
     def __call__(self) -> float:
         return self.now
@@ -99,6 +102,13 @@ def cashier(app) -> Browser:
 
 # ---- Test data built directly through the services, acting as the seeded clerk ----
 
+class Purchasing(NamedTuple):
+    supplier_id: int
+    milk: int
+    rice: int
+    tea: int
+
+
 class Data:
     def __init__(self, conn) -> None:
         self.conn = conn
@@ -133,8 +143,28 @@ class Data:
     def purchase_order(self, supplier_id: int, number: str = "PO-0001"):
         with self.conn:
             self.conn.execute(
-                "INSERT INTO purchase_order (order_number, supplier_id, order_date)"
-                " VALUES (?, ?, '2026-11-20')", (number, supplier_id))
+                "INSERT INTO purchase_order (order_number, supplier_id, order_date,"
+                " expected_delivery_date, prepared_by)"
+                " VALUES (?, ?, '2026-11-20', '2026-11-22', ?)", (number, supplier_id, CLERK))
+
+    def purchasing(self) -> "Purchasing":
+        """Milk (perishable, 27.50, 2 days) and rice (89.90, 5 days) from one supplier, and
+        tea from another supplier."""
+        category, supplier = self.category(), self.supplier()
+        other = self.supplier("Aydın Gıda Ltd.", "9876543210")
+        milk = self.product(category, supplier)
+        rice = self.product(category, supplier, product_code="DRY-0001", barcode="8690000000024",
+                            name="Rice 2 kg", is_perishable="", supply_price="89.90",
+                            lead_time_days="5")
+        tea = self.product(category, other, product_code="DRY-0002", barcode="8690000000031",
+                           name="Black tea 1 kg", is_perishable="", supply_price="150.00")
+        return Purchasing(supplier.supplier_id, milk.product_id, rice.product_id, tea.product_id)
+
+    def order(self, supplier_id: int, quantities: dict[int, str], **fields):
+        """A Draft order prepared by the clerk."""
+        form = {f"quantity_{product_id}": q for product_id, q in quantities.items()}
+        return PurchaseOrderService(self.conn, CLERK, TODAY).create(supplier_id,
+                                                                    {**form, **fields})
 
     def count(self, table: str) -> int:
         return self.conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]

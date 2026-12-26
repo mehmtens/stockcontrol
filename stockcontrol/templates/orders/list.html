@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Purchase orders{% endblock %}
+{% block content %}
+<div class="head">
+  <h1>Purchase orders</h1>
+  {% if g.employee.can(Permission.PREPARE_ORDERS) %}
+    <a class="button primary" href="{{ url_for('orders.create') }}">New order</a>
+  {% endif %}
+</div>
+{% if not orders %}
+  <p class="empty">No purchase orders yet.</p>
+{% else %}
+<table>
+  <thead><tr><th>Order</th><th>Supplier</th><th>Order date</th><th>Expected</th><th>Prepared by</th><th class="num">Total cost</th><th>Status</th></tr></thead>
+  <tbody>
+  {% for o in orders %}
+    <tr>
+      <td><a href="{{ url_for('orders.detail', order_id=o.order_id) }}">{{ o.order_number }}</a></td>
+      <td>{{ o.supplier_name }}</td>
+      <td>{{ o.order_date }}</td>
+      <td>{{ o.expected_delivery_date }}</td>
+      <td>{{ o.prepared_by_name }}</td>
+      <td class="num">{{ o.total_cost_kurus | money }}</td>
+      <td><span class="tag status-{{ o.status.value | lower }}">{{ o.status.label }}</span></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% endblock %}

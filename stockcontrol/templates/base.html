@@ -17,6 +17,7 @@
       <a href="{{ url_for('suppliers.index') }}">Suppliers</a>
       <a href="{{ url_for('locations.index') }}">Locations</a>
     {% endif %}
+    {% if g.employee.can(Permission.VIEW_ORDERS) %}<a href="{{ url_for('orders.index') }}">Orders</a>{% endif %}
   </nav>
   <div class="who">
     <span>{{ g.employee.full_name }} · {{ g.employee.role.label }}</span>
