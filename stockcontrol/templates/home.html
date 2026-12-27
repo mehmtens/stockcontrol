@@ -5,6 +5,7 @@
 {% if g.employee.role.value == 'STOCK_CLERK' %}
   <p class="lead">Stock clerk menu</p>
   <div class="tiles">
+    <a class="tile" href="{{ url_for('stock.index') }}"><b>Stock</b><span>What is in stock, where it is and when it expires</span></a>
     <a class="tile" href="{{ url_for('orders.index') }}"><b>Purchase orders</b><span>Prepare and follow orders to suppliers</span></a>
     <a class="tile" href="{{ url_for('categories.index') }}"><b>Categories</b><span>Group products, such as Cheese under Dairy</span></a>
     <a class="tile" href="{{ url_for('suppliers.index') }}"><b>Suppliers</b><span>Companies that deliver our products</span></a>
@@ -14,6 +15,7 @@
 {% elif g.employee.role.value == 'STORE_MANAGER' %}
   <p class="lead">Store manager menu</p>
   <div class="tiles">
+    <a class="tile" href="{{ url_for('stock.index') }}"><b>Stock</b><span>What is in stock, where it is and when it expires</span></a>
     <a class="tile" href="{{ url_for('orders.index') }}"><b>Purchase orders</b><span>Approve or cancel draft orders</span></a>
     <a class="tile" href="{{ url_for('products.index') }}"><b>Products</b><span>Catalog and quantity on hand</span></a>
     <a class="tile" href="{{ url_for('suppliers.index') }}"><b>Suppliers</b><span>Suppliers and their supply terms</span></a>

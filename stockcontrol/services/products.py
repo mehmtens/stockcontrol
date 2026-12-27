@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import sqlite3
 
-from ..domain import VAT_RATES, Product, UnitOfMeasure
+from ..domain import VAT_RATES, Product, UnitOfMeasure, exact_quantity
 from ..validation import FormReader, NotFound, ValidationError
 from . import Service
 from .agreements import SupplyAgreementService, read_terms
@@ -32,7 +32,7 @@ def _product(row) -> Product:
                    unit_price_kurus=row["unit_price_kurus"], vat_rate=row["vat_rate"],
                    reorder_level=row["reorder_level"], is_perishable=bool(row["is_perishable"]),
                    category_id=row["category_id"], category_name=row["category_name"],
-                   quantity_on_hand=row["quantity_on_hand"])
+                   quantity_on_hand=exact_quantity(row["quantity_on_hand"]))
 
 
 class ProductService(Service):

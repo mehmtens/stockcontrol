@@ -1,4 +1,4 @@
-"""Supermarket Stock Control System – Sprint 1 increment (PSI 1).
+"""Supermarket Stock Control System – Sprint 2 increment (PSI 2).
 
 Run it with:  flask --app stockcontrol seed  then  flask --app stockcontrol run
 """
