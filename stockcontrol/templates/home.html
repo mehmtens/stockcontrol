@@ -12,14 +12,14 @@
     <a class="tile" href="{{ url_for('locations.index') }}"><b>Storage locations</b><span>Shelf areas, warehouses and cold rooms</span></a>
   </div>
 {% elif g.employee.role.value == 'STORE_MANAGER' %}
-  <p class="lead">Store manager menu · read-only view of the reference data</p>
+  <p class="lead">Store manager menu</p>
   <div class="tiles">
+    <a class="tile" href="{{ url_for('orders.index') }}"><b>Purchase orders</b><span>Approve or cancel draft orders</span></a>
     <a class="tile" href="{{ url_for('products.index') }}"><b>Products</b><span>Catalog and quantity on hand</span></a>
     <a class="tile" href="{{ url_for('suppliers.index') }}"><b>Suppliers</b><span>Suppliers and their supply terms</span></a>
     <a class="tile" href="{{ url_for('categories.index') }}"><b>Categories</b><span>Category tree</span></a>
     <a class="tile" href="{{ url_for('locations.index') }}"><b>Storage locations</b><span>Where stock is kept</span></a>
   </div>
-  <p class="muted">Approving purchase orders arrives in Sprint 2 (US-14).</p>
 {% else %}
   <p class="lead">Cashier menu</p>
   <p class="muted">The checkout screen arrives in Sprint 3 (US-22). Reference data is managed by stock clerks.</p>

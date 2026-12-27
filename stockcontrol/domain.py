@@ -28,12 +28,14 @@ class Permission(str, Enum):
     MANAGE_REFERENCE_DATA = "manage_reference_data"
     VIEW_ORDERS = "view_orders"
     PREPARE_ORDERS = "prepare_orders"
+    APPROVE_ORDERS = "approve_orders"
 
 
 # Server-side permission table (US-01, T-07). A role gets nothing it is not given here.
 ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
     Role.STORE_MANAGER: frozenset({Permission.VIEW_REFERENCE_DATA,
-                                   Permission.VIEW_ORDERS}),
+                                   Permission.VIEW_ORDERS,
+                                   Permission.APPROVE_ORDERS}),
     Role.STOCK_CLERK: frozenset({Permission.VIEW_REFERENCE_DATA,
                                  Permission.MANAGE_REFERENCE_DATA,
                                  Permission.VIEW_ORDERS,
@@ -215,6 +217,9 @@ class PurchaseOrder:
     prepared_by: str
     supplier_name: str = ""
     prepared_by_name: str = ""
+    approved_by: str | None = None
+    approved_by_name: str | None = None
+    approved_at: str | None = None
     lines: list[PurchaseOrderLine] = field(default_factory=list)
 
     @property
@@ -224,3 +229,9 @@ class PurchaseOrder:
 
     def can_be_edited(self) -> bool:
         return self.status is OrderStatus.DRAFT
+
+    def can_be_approved(self) -> bool:
+        return self.status is OrderStatus.DRAFT
+
+    def can_be_cancelled(self) -> bool:
+        return self.status in (OrderStatus.DRAFT, OrderStatus.APPROVED)

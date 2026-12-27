@@ -1,4 +1,5 @@
-"""US-13 screens: order list, draft form and order page (T-28)."""
+"""US-13 and US-14 screens: order list, draft form, order page and the manager's
+decision (T-28, T-31)."""
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 
 from ..auth import permission_required
@@ -10,6 +11,7 @@ from . import service
 
 bp = Blueprint("orders", __name__, url_prefix="/orders")
 VIEW, PREPARE = Permission.VIEW_ORDERS, Permission.PREPARE_ORDERS
+APPROVE = Permission.APPROVE_ORDERS
 
 
 @bp.route("/")
@@ -83,3 +85,35 @@ def edit(order_id):
         values[f"quantity_{line.product_id}"] = f"{line.quantity_ordered:g}"
         values[f"unit_cost_{line.product_id}"] = f"{line.unit_cost_kurus / 100:.2f}"
     return _form(supplier, values, {}, order)
+
+
+def _change_status(order_id, operation, message):
+    """Run one life-cycle step and show the order again, with the reason if it is refused."""
+    try:
+        order = operation(order_id, request.form)
+        flash(f"{order.order_number} {message}")
+    except RuleViolation as error:
+        flash(str(error), "error")
+        return _detail(order_id, status=409)
+    return redirect(url_for(".detail", order_id=order_id))
+
+
+@bp.route("/<int:order_id>/approve", methods=["POST"])
+@permission_required(APPROVE)
+def approve(order_id):
+    return _change_status(order_id, service(PurchaseOrderService).approve, "approved.")
+
+
+@bp.route("/<int:order_id>/cancel", methods=["GET", "POST"])
+@permission_required(APPROVE)
+def cancel(order_id):
+    """GET asks for confirmation; only the confirmed form cancels the order."""
+    orders = service(PurchaseOrderService)
+    if request.method == "POST" and request.form.get("confirmed") == "1":
+        return _change_status(order_id, orders.cancel, "cancelled.")
+    order = orders.get(order_id)
+    if not order.can_be_cancelled():
+        flash(f"{order.order_number} is {order.status.label.lower()} and cannot be cancelled.",
+              "error")
+        return _detail(order_id, status=409)
+    return render_template("orders/cancel.html", order=order)
