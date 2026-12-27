@@ -1,4 +1,4 @@
-"""US-13 and US-14: purchase orders and their life cycle (T-27, T-30)."""
+"""US-13, US-14 and US-15: purchase orders and their life cycle (T-27, T-30, T-33)."""
 from __future__ import annotations
 
 import re
@@ -13,11 +13,13 @@ from .agreements import SupplyAgreementService
 _SELECT = """
 SELECT o.*, s.company_name,
        p.first_name || ' ' || p.last_name AS prepared_by_name,
-       m.first_name || ' ' || m.last_name AS approved_by_name
+       m.first_name || ' ' || m.last_name AS approved_by_name,
+       c.first_name || ' ' || c.last_name AS sent_by_name
 FROM purchase_order o
 JOIN supplier s ON s.supplier_id = o.supplier_id
 JOIN employee p ON p.employee_id = o.prepared_by
 LEFT JOIN employee m ON m.employee_id = o.approved_by
+LEFT JOIN employee c ON c.employee_id = o.sent_by
 """
 
 _SELECT_LINES = """
@@ -47,7 +49,8 @@ def _order(row, lines: list[PurchaseOrderLine]) -> PurchaseOrder:
                          prepared_by_name=row["prepared_by_name"],
                          approved_by=row["approved_by"],
                          approved_by_name=row["approved_by_name"],
-                         approved_at=row["approved_at"], lines=lines)
+                         approved_at=row["approved_at"],
+                         sent_by_name=row["sent_by_name"], sent_at=row["sent_at"], lines=lines)
 
 
 class PurchaseOrderService(Service):
@@ -182,5 +185,19 @@ class PurchaseOrderService(Service):
             self.conn.execute(
                 "UPDATE purchase_order SET status = 'CANCELLED', cancelled_by = ?,"
                 " cancelled_at = CURRENT_TIMESTAMP, version = version + 1 WHERE order_id = ?",
+                (self.actor_id, order_id))
+        return self.get(order_id)
+
+    def mark_sent(self, order_id: int, data) -> PurchaseOrder:
+        """Approved -> Sent, after the clerk passed the order to the supplier (R7)."""
+        with self._transaction():
+            order = self.get(order_id)
+            if not order.can_be_sent():
+                raise RuleViolation(f"{order.order_number} is {order.status.label.lower()}. "
+                                    "Only an approved order can be marked as sent.")
+            self._check_version(order, data)
+            self.conn.execute(
+                "UPDATE purchase_order SET status = 'SENT', sent_by = ?,"
+                " sent_at = CURRENT_TIMESTAMP, version = version + 1 WHERE order_id = ?",
                 (self.actor_id, order_id))
         return self.get(order_id)

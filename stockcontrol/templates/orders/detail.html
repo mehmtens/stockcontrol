@@ -8,6 +8,12 @@
     {% if order.can_be_edited() and g.employee.can(Permission.PREPARE_ORDERS) %}
       <a class="button" href="{{ url_for('orders.edit', order_id=order.order_id) }}">Edit draft</a>
     {% endif %}
+    {% if order.can_be_sent() and g.employee.can(Permission.PREPARE_ORDERS) %}
+      <form method="post" action="{{ url_for('orders.send', order_id=order.order_id) }}">
+        {{ csrf() }}<input type="hidden" name="version" value="{{ order.version }}">
+        <button class="primary" title="After you passed the order to the supplier by phone or e-mail">Mark as sent</button>
+      </form>
+    {% endif %}
     {% if g.employee.can(Permission.APPROVE_ORDERS) %}
       {% if order.can_be_approved() %}
         <form method="post" action="{{ url_for('orders.approve', order_id=order.order_id) }}">
@@ -27,6 +33,7 @@
   <dt>Expected delivery</dt><dd>{{ order.expected_delivery_date }}</dd>
   <dt>Prepared by</dt><dd>{{ order.prepared_by_name }}</dd>
   <dt>Approved by</dt><dd>{{ order.approved_by_name or "—" }}</dd>
+  <dt>Sent by</dt><dd>{{ order.sent_by_name or "—" }}{% if order.sent_at %} <span class="muted">{{ order.sent_at | local_time }}</span>{% endif %}</dd>
 </dl>
 
 <h2>Lines</h2>

@@ -1,11 +1,13 @@
 """Screens of the increment: one module per area, with the shared error pages and filters."""
 from __future__ import annotations
 
+from datetime import datetime, timezone
+
 from flask import Flask, g, render_template
 
 from ..auth import now
 from ..db import get_db
-from ..services import store_date
+from ..services import STORE_TIME_ZONE, store_date
 from ..validation import NotFound
 
 
@@ -45,3 +47,9 @@ def register_blueprints(app: Flask) -> None:
     @app.template_filter("qty")
     def qty(value: float) -> str:
         return f"{value:g}"
+
+    @app.template_filter("local_time")
+    def local_time(utc_timestamp: str) -> str:
+        """SQLite's CURRENT_TIMESTAMP is UTC; the screens show the store's clock."""
+        moment = datetime.fromisoformat(utc_timestamp).replace(tzinfo=timezone.utc)
+        return moment.astimezone(STORE_TIME_ZONE).strftime("%Y-%m-%d %H:%M")

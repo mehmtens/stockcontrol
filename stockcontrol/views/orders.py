@@ -1,5 +1,5 @@
-"""US-13 and US-14 screens: order list, draft form, order page and the manager's
-decision (T-28, T-31)."""
+"""US-13, US-14 and US-15 screens: order list, draft form, order page, the manager's
+decision and dispatch (T-28, T-31, T-34)."""
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 
 from ..auth import permission_required
@@ -117,3 +117,9 @@ def cancel(order_id):
               "error")
         return _detail(order_id, status=409)
     return render_template("orders/cancel.html", order=order)
+
+
+@bp.route("/<int:order_id>/send", methods=["POST"])
+@permission_required(PREPARE)
+def send(order_id):
+    return _change_status(order_id, service(PurchaseOrderService).mark_sent, "marked as sent.")
