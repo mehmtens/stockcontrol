@@ -18,9 +18,10 @@ def service(cls):
 
 
 def register_blueprints(app: Flask) -> None:
-    from . import categories, locations, main, orders, products, suppliers
+    from . import categories, locations, main, orders, products, receipts, suppliers
 
-    for module in (main, categories, suppliers, products, locations, orders):
+    for module in (main, categories, suppliers, products, locations, orders,
+                   receipts):
         app.register_blueprint(module.bp)
 
     @app.errorhandler(NotFound)

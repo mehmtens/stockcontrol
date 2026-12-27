@@ -133,12 +133,35 @@ class Data:
             {"location_code": code, "name": f"Location {code}", "location_type": location_type,
              "capacity": "500"})
 
-    def batch(self, product_id: int, location_id: int, quantity: float, number: str = "B-1"):
+    def batch(self, product_id: int, location_id: int, quantity: float, number: str = "B-1",
+              expiry: str | None = "2026-12-31"):
+        """A batch with a given remaining quantity, behind a closed order and its receipt."""
+        supplier_id, cost = self.conn.execute(
+            "SELECT supplier_id, supply_price_kurus FROM supply_agreement WHERE product_id = ?",
+            (product_id,)).fetchone()
         with self.conn:
+            order_id = self.conn.execute(
+                "INSERT INTO purchase_order (order_number, supplier_id, order_date,"
+                " expected_delivery_date, status, prepared_by, approved_by, sent_by)"
+                " VALUES (?, ?, '2026-09-01', '2026-09-03', 'CLOSED', ?, ?, ?)",
+                (f"PO-{number}", supplier_id, CLERK, MANAGER, CLERK)).lastrowid
+            line_id = self.conn.execute(
+                "INSERT INTO purchase_order_line (order_id, product_id, quantity_ordered,"
+                " unit_cost_kurus) VALUES (?, ?, ?, ?)",
+                (order_id, product_id, quantity or 1, cost)).lastrowid
+            receipt_id = self.conn.execute(
+                "INSERT INTO goods_receipt (receipt_number, order_id, received_date,"
+                " delivery_note_number, recorded_by) VALUES (?, ?, '2026-09-03', 'DN', ?)",
+                (f"GR-{number}", order_id, CLERK)).lastrowid
+            receipt_line_id = self.conn.execute(
+                "INSERT INTO goods_receipt_line (receipt_id, order_line_id, quantity_received,"
+                " unit_cost_kurus) VALUES (?, ?, ?, ?)",
+                (receipt_id, line_id, quantity or 1, cost)).lastrowid
             self.conn.execute(
                 "INSERT INTO stock_batch (batch_number, product_id, location_id,"
-                " expiration_date, remaining_quantity) VALUES (?, ?, ?, '2026-12-31', ?)",
-                (number, product_id, location_id, quantity))
+                " receipt_line_id, expiration_date, remaining_quantity)"
+                " VALUES (?, ?, ?, ?, ?, ?)",
+                (number, product_id, location_id, receipt_line_id, expiry, quantity))
 
     def purchase_order(self, supplier_id: int, number: str = "PO-0001"):
         with self.conn:

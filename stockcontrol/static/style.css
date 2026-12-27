@@ -81,3 +81,6 @@ button[disabled] { opacity: .45; cursor: not-allowed; }
 .tag.status-sent, .tag.status-partially_received { background: #fdf1dc; color: #8a5a00; }
 .tag.status-cancelled { background: #fbeceb; color: var(--danger); }
 h1 .tag { font-size: .85rem; vertical-align: middle; font-weight: 600; }
+.flash.warning { background: #fdf6e7; border-color: #ecd9ab; margin-bottom: 1rem; }
+.flash.warning ul { margin: .4rem 0; }
+.spaced { margin-top: 1rem; }

@@ -8,7 +8,7 @@ from stockcontrol import db
 
 def test_all_migrations_are_applied_in_order(conn):
     versions = [r[0] for r in conn.execute("SELECT version FROM schema_version ORDER BY version")]
-    assert versions == [1, 2, 3, 4, 5]
+    assert versions == [1, 2, 3, 4, 5, 6]
 
 
 def test_running_migrations_again_changes_nothing(conn):

@@ -29,6 +29,7 @@ class Permission(str, Enum):
     VIEW_ORDERS = "view_orders"
     PREPARE_ORDERS = "prepare_orders"
     APPROVE_ORDERS = "approve_orders"
+    RECEIVE_GOODS = "receive_goods"
 
 
 # Server-side permission table (US-01, T-07). A role gets nothing it is not given here.
@@ -39,7 +40,8 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
     Role.STOCK_CLERK: frozenset({Permission.VIEW_REFERENCE_DATA,
                                  Permission.MANAGE_REFERENCE_DATA,
                                  Permission.VIEW_ORDERS,
-                                 Permission.PREPARE_ORDERS}),
+                                 Permission.PREPARE_ORDERS,
+                                 Permission.RECEIVE_GOODS}),
     Role.CASHIER: frozenset(),
 }
 
@@ -198,6 +200,12 @@ class PurchaseOrderLine:
     product_name: str = ""
     product_code: str = ""
     unit_of_measure: UnitOfMeasure = UnitOfMeasure.PIECE
+    quantity_received: float = 0.0  # derived: sum of its receipt lines
+
+    @property
+    def outstanding_quantity(self) -> float:
+        """Ordered minus received so far, never below zero (US-20)."""
+        return max(0.0, exact_quantity(self.quantity_ordered - self.quantity_received))
 
     @property
     def line_total_kurus(self) -> int:
@@ -240,3 +248,46 @@ class PurchaseOrder:
 
     def can_be_sent(self) -> bool:
         return self.status is OrderStatus.APPROVED
+
+    def can_be_received(self) -> bool:
+        return self.status in (OrderStatus.SENT, OrderStatus.PARTIALLY_RECEIVED)
+
+
+@dataclass
+class StockBatch:
+    """Units of one product that arrived together (HW01 §2.4)."""
+
+    batch_id: int
+    batch_number: str
+    product_id: int
+    location_id: int
+    receipt_line_id: int
+    expiration_date: str | None
+    remaining_quantity: float
+    location_code: str = ""
+
+
+@dataclass
+class GoodsReceiptLine:
+    receipt_line_id: int
+    receipt_id: int
+    order_line_id: int
+    quantity_received: float
+    unit_cost_kurus: int  # copied from the order line
+    batch: StockBatch  # every line creates exactly one batch
+    product_name: str = ""
+    unit_of_measure: UnitOfMeasure = UnitOfMeasure.PIECE
+
+
+@dataclass
+class GoodsReceipt:
+    receipt_id: int
+    receipt_number: str
+    order_id: int
+    received_date: str
+    delivery_note_number: str
+    recorded_by: str
+    order_number: str = ""
+    supplier_name: str = ""
+    recorded_by_name: str = ""
+    lines: list[GoodsReceiptLine] = field(default_factory=list)

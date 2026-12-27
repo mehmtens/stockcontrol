@@ -5,7 +5,7 @@ import re
 from datetime import date, timedelta
 
 from ..domain import (OrderStatus, PurchaseOrder, PurchaseOrderLine, SupplyAgreement,
-                      UnitOfMeasure)
+                      UnitOfMeasure, exact_quantity)
 from ..validation import FormReader, NotFound, RuleViolation
 from . import Service
 from .agreements import SupplyAgreementService
@@ -23,7 +23,9 @@ LEFT JOIN employee c ON c.employee_id = o.sent_by
 """
 
 _SELECT_LINES = """
-SELECT l.*, p.name AS product_name, p.product_code, p.unit_of_measure
+SELECT l.*, p.name AS product_name, p.product_code, p.unit_of_measure,
+       COALESCE((SELECT SUM(r.quantity_received) FROM goods_receipt_line r
+                 WHERE r.order_line_id = l.order_line_id), 0) AS quantity_received
 FROM purchase_order_line l
 JOIN product p ON p.product_id = l.product_id
 """
@@ -37,7 +39,8 @@ def _line(row) -> PurchaseOrderLine:
                              quantity_ordered=row["quantity_ordered"],
                              unit_cost_kurus=row["unit_cost_kurus"],
                              product_name=row["product_name"], product_code=row["product_code"],
-                             unit_of_measure=UnitOfMeasure(row["unit_of_measure"]))
+                             unit_of_measure=UnitOfMeasure(row["unit_of_measure"]),
+                             quantity_received=exact_quantity(row["quantity_received"]))
 
 
 def _order(row, lines: list[PurchaseOrderLine]) -> PurchaseOrder:
